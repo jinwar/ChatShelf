@@ -4,9 +4,9 @@ A macOS shelf for ChatGPT, Claude, Codex and Claude Code conversations. Open a t
 
 ## Download
 
-**[Download ChatShelf 16 for Mac (.zip)](https://github.com/jinwar/ChatShelf/releases/download/v16/ChatShelf-16.zip)** · [All releases](https://github.com/jinwar/ChatShelf/releases)
+**[Download ChatShelf 18 for Mac (.zip)](https://github.com/jinwar/ChatShelf/releases/download/v18/ChatShelf-18.zip)** · [All releases](https://github.com/jinwar/ChatShelf/releases)
 
-Requires Apple silicon and macOS 14 or newer. Unzip the archive and move ChatShelf.app into Applications. This single app includes the visit observer. It is ad hoc signed and has not been notarized by Apple. macOS may block the first launch.
+Requires Apple silicon and macOS 14 or newer. Unzip the archive and move ChatShelf.app into Applications. This single app includes the visit observer. It is self-signed and has not been notarized by Apple. macOS may block the first launch.
 
 ## Build from source
 
@@ -21,7 +21,7 @@ Quit ChatShelf before building. The build script installs ChatShelf.app in /Appl
 
 Open ChatShelf and add a private conversation link. For automatic visit and status tracking, enable tracking and grant Accessibility to **ChatShelf** on each Mac. This allows the app to read window and control information from supported apps. You can pause tracking from the tracking menu. Local coding sessions may only open on their original computer.
 
-When upgrading from v15, quit the old app and remove ChatShelf Observer.app from Applications. The standalone helper is no longer required. Your list and sync settings are preserved. The old helper's Accessibility permission does not transfer to ChatShelf. macOS may request approval again after an ad hoc signed update.
+When upgrading from v15, quit the old app and remove ChatShelf Observer.app from Applications. The standalone helper is no longer required. Your list and sync settings are preserved. The old helper's Accessibility permission does not transfer to ChatShelf. When upgrading from an ad hoc build such as v16, you may need to grant Accessibility again. The same signing identity preserved approval in a local v17-to-v18 upgrade test.
 
 ## Optional persistent signing for local builds
 
