@@ -1,6 +1,17 @@
 import Foundation
 @main struct Test {
  static func main() throws {
+    let chat=Chat(service:"ChatGPT",key:UUID().uuidString.lowercased(),title:"Sample chat")
+    assert(match("Sample chat — ChatGPT",[chat],title:true)==chat.id)
+    assert(match(chat.link,[chat])==chat.id)
+    var controls=Controls()
+    controls.record(["Stop generating"])
+    var turn=TurnMonitor()
+    let started=turn.resolve(chat.id,controls.status(for:chat.id))
+    let pending=turn.resolve(chat.id,"Send visible")
+    let ended=turn.resolve(chat.id,"Send visible")
+    assert(started=="Running" && pending==nil && ended=="Ended")
+    print("PASS integrated observer matching and running-to-ended transition")
     let fm=FileManager.default
     let url=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString+".json")
     defer{try? fm.removeItem(at:url)}

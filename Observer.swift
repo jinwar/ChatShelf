@@ -2,14 +2,6 @@ import AppKit
 import ApplicationServices
 
 // Read-only observer. No scripting, AX actions, keystrokes, network, or text capture.
-struct Entry:Decodable {
-    let service:String,key:String,title:String
-    let nativeTitle:String?
-    var id:String {service+"/"+key}
-}
-let mainID="local.gjin.ChatShelf"
-let prefs=UserDefaults.standard
-let appPrefs=UserDefaults(suiteName:mainID)!
 func attr(_ node:AXUIElement,_ name:String)->CFTypeRef? {
     var value:CFTypeRef?
     return AXUIElementCopyAttributeValue(node,name as CFString,&value) == .success ? value:nil
@@ -21,7 +13,7 @@ func str(_ node:AXUIElement,_ name:String)->String {
 func normalize(_ text:String)->String {
     text.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()
 }
-func match(_ text:String,_ entries:[Entry],title:Bool=false)->String? {
+func match(_ text:String,_ entries:[Chat],title:Bool=false)->String? {
     let s=normalize(text)
     guard !s.isEmpty else{return nil}
     let hits=entries.filter{entry in
@@ -58,7 +50,7 @@ struct Controls {
         return nil
     }
 }
-func scan(_ app:NSRunningApplication,_ entries:[Entry])->(String?,String?) {
+func scan(_ app:NSRunningApplication,_ entries:[Chat])->(String?,String?) {
     let root=AXUIElementCreateApplication(app.processIdentifier)
     AXUIElementSetMessagingTimeout(root,0.12)
     guard let obj=attr(root,"AXFocusedWindow") ?? attr(root,"AXMainWindow"),CFGetTypeID(obj)==AXUIElementGetTypeID() else{return (nil,nil)}
@@ -119,16 +111,14 @@ struct TurnMonitor {
         previous=nil;sends=0;return status
     }
 }
-var turns=TurnMonitor()
-var last:String?
-var visits=[String:Double]()
-func sample(){
-    guard !NSRunningApplication.runningApplications(withBundleIdentifier:mainID).isEmpty,
-          appPrefs.bool(forKey:"observeVisits") else {NSApp.terminate(nil);return}
-    let trusted=AXIsProcessTrusted()
-    var states=[String:String](),active:String?
-    if trusted,let data=appPrefs.data(forKey:"chats"),let entries=try? JSONDecoder().decode([Entry].self,from:data) {
-        visits=visits.filter{pair in entries.contains{$0.id==pair.key}}
+// Keep potentially slow accessibility calls off the main actor. A new session
+// starts whenever the user resumes tracking or restores permission.
+actor VisitObserver {
+    private var turns=TurnMonitor()
+    private var last:String?
+
+    func sample(_ entries:[Chat])->(states:[String:String],visit:String?,time:Date) {
+        var states=[String:String](),active:String?
         for (bundle,claude) in [("com.openai.codex",false),("com.anthropic.claudefordesktop",true)] {
             let candidates=entries.filter{$0.service.hasPrefix("Claude")==claude}
             guard !candidates.isEmpty,let app=NSRunningApplication.runningApplications(withBundleIdentifier:bundle).first else{continue}
@@ -139,17 +129,8 @@ func sample(){
                 if app.isActive {active=id}
             }
         }
+        let visit=active != last ? active:nil
+        last=active
+        return (states,visit,Date())
     }
-    if let id=active,id != last {visits[id]=Date().timeIntervalSince1970}
-    last=active
-    let snapshot:[String:Any]=["version":2,"trusted":trusted,"states":states,"visits":visits,"heartbeat":Date().timeIntervalSince1970]
-    prefs.set(snapshot,forKey:"snapshot")
 }
-let app=NSApplication.shared
-app.setActivationPolicy(.accessory)
-if !AXIsProcessTrusted() && !prefs.bool(forKey:"promptedV2") && appPrefs.bool(forKey:"observeVisits") {
-    prefs.set(true,forKey:"promptedV2")
-    _=AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String:true] as CFDictionary)
-}
-Timer.scheduledTimer(withTimeInterval:1.5,repeats:true){_ in sample()}
-app.run()

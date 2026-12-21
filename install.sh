@@ -1,6 +1,4 @@
 #!/bin/bash
-# Install signed builds in /Applications. Keep the approved helper unchanged
-# unless an Observer update was explicitly requested.
 set -eu
 cd "$(dirname "$0")"
 install_bundle() {
@@ -11,10 +9,6 @@ install_bundle() {
         /usr/bin/codesign --verify --strict -R="identifier \"$identifier\"" "$dest"
         if /usr/bin/diff -qr "$name" "$dest" >/dev/null; then
             echo "Already current: $dest"
-            return
-        fi
-        if [[ "$name" == 'ChatShelf Observer.app' && "${mode}" != '--update-observer' ]]; then
-            echo "Keeping approved helper: $dest"
             return
         fi
     fi
@@ -35,7 +29,4 @@ install_bundle() {
     /bin/rmdir "$staging"
     echo "Installed $dest"
 }
-mode="${1:-}"
-case "$mode" in ''|--observer-only|--update-observer) ;; *) exit 2 ;; esac
-install_bundle "ChatShelf Observer.app" local.gjin.ChatShelfObserver
-if [[ -z "$mode" ]]; then install_bundle ChatShelf.app local.gjin.ChatShelf; fi
+install_bundle ChatShelf.app local.gjin.ChatShelf

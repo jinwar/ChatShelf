@@ -129,7 +129,6 @@ struct Reading:Codable,Equatable {
         return "\(status) · \(age) ago"
     }
 }
-let observerID="local.gjin.ChatShelfObserver"
 func light(_ status:String)->(Color,String) {
     switch status {
     case "Running","Recent activity":return (.green,"🟢")
@@ -273,40 +272,44 @@ enum ChatSort:String,CaseIterable {
     }
     var monitor:Timer?
     let defaults=UserDefaults.standard
-    let feed=UserDefaults(suiteName:observerID)!
+    private var observer:VisitObserver?
+    private var scanning=false
     var enabled:Bool { defaults.bool(forKey:"observeVisits") }
     func enable(){
         defaults.set(true,forKey:"observeVisits")
-        defaults.synchronize()
-        access="Connecting…"
-        let url=Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("ChatShelf Observer.app")
-        let config=NSWorkspace.OpenConfiguration()
-        config.activates=false
-        NSWorkspace.shared.openApplication(at:url,configuration:config){_,err in
-            if let err { Task { @MainActor in self.error=err.localizedDescription;self.access="Retry observer" } }
+        if !AXIsProcessTrusted() && !defaults.bool(forKey:"promptedIntegratedObserver") {
+            defaults.set(true,forKey:"promptedIntegratedObserver")
+            _=AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String:true] as CFDictionary)
         }
+        receive()
     }
     func pause(){
         defaults.set(false,forKey:"observeVisits")
+        observer=nil
         applySnapshot([:]);access="Enable visit tracking"
     }
     func receive(){
         guard enabled else{return}
-        guard let snapshot=feed.dictionary(forKey:"snapshot"),let heartbeat=snapshot["heartbeat"] as? Double,Date().timeIntervalSince1970-heartbeat<12 else{
-            if NSRunningApplication.runningApplications(withBundleIdentifier:observerID).isEmpty {access="Retry observer"}
-            applySnapshot([:]);return
+        guard AXIsProcessTrusted() else {
+            observer=nil
+            if access != "Allow Accessibility" {access="Allow Accessibility";applySnapshot([:])}
+            return
         }
-        let trusted=snapshot["trusted"] as? Bool == true
-        let label=trusted ? "Tracking visits":"Allow Accessibility"
-        if access != label {access=label}
-        let fresh=snapshot["states"] as? [String:String] ?? [:]
-        let ended=observed.contains{key,value in key.hasPrefix("ChatGPT/") && value=="Running" && fresh[key] != "Running"}
-        applySnapshot(trusted ? fresh:[:],at:Date(timeIntervalSince1970:heartbeat))
-        if ended || fresh.values.contains("Ended") {refresh(titles:true)}
-        guard trusted,let visits=snapshot["visits"] as? [String:Double] else{return}
-        for i in chats.indices {
-            if let t=visits[chats[i].id],t>chats[i].order.timeIntervalSince1970,t<=Date().timeIntervalSince1970 {
-                chats[i].visited=Date(timeIntervalSince1970:t)
+        if access != "Tracking visits" {access="Tracking visits"}
+        guard !scanning else{return}
+        let session=observer ?? VisitObserver()
+        observer=session
+        scanning=true
+        Task {
+            defer{scanning=false}
+            let sample=await session.sample(chats)
+            guard enabled,observer === session,AXIsProcessTrusted() else{return}
+            let fresh=sample.states
+            let ended=observed.contains{key,value in key.hasPrefix("ChatGPT/") && value=="Running" && fresh[key] != "Running"}
+            applySnapshot(fresh,at:sample.time)
+            if ended || fresh.values.contains("Ended") {refresh(titles:true)}
+            if let id=sample.visit,let i=chats.firstIndex(where:{$0.id==id}),sample.time>chats[i].order {
+                chats[i].visited=sample.time
             }
         }
     }
@@ -329,7 +332,7 @@ enum ChatSort:String,CaseIterable {
         if let data=defaults.data(forKey:"chatGroups"),let saved=try? JSONDecoder().decode([ChatGroup].self,from:data),saved.contains(where:{$0.id==ChatGroup.inbox.id}) {groups=saved}
         startSync()
         if enabled {enable()}
-        monitor=Timer.scheduledTimer(withTimeInterval:0.8,repeats:true){[weak self] _ in Task { @MainActor in self?.receive() }}
+        monitor=Timer.scheduledTimer(withTimeInterval:1.5,repeats:true){[weak self] _ in Task { @MainActor in self?.receive() }}
         refresh()
         timer=Timer.scheduledTimer(withTimeInterval:15,repeats:true){[weak self] _ in Task { @MainActor in self?.refresh() }}
     }

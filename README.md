@@ -4,9 +4,9 @@ A macOS shelf for ChatGPT, Claude, Codex and Claude Code conversations. Open a t
 
 ## Download
 
-**[Download ChatShelf 15 for Mac (.zip)](https://github.com/jinwar/ChatShelf/releases/download/v15/ChatShelf-15.zip)** · [All releases](https://github.com/jinwar/ChatShelf/releases)
+**[Download ChatShelf 16 for Mac (.zip)](https://github.com/jinwar/ChatShelf/releases/download/v16/ChatShelf-16.zip)** · [All releases](https://github.com/jinwar/ChatShelf/releases)
 
-Requires Apple silicon and macOS 14 or newer. Unzip the archive and copy both ChatShelf.app and ChatShelf Observer.app into Applications. The apps are ad hoc signed and have not been notarized by Apple. macOS may block the first launch.
+Requires Apple silicon and macOS 14 or newer. Unzip the archive and move ChatShelf.app into Applications. This single app includes the visit observer. It is ad hoc signed and has not been notarized by Apple. macOS may block the first launch.
 
 ## Build from source
 
@@ -17,9 +17,11 @@ bash test.sh
 bash build.sh
 ```
 
-Quit ChatShelf before building. The build script creates ad hoc signed apps and installs ChatShelf and ChatShelf Observer together in /Applications. Regular rebuilds preserve the installed helper. To update the helper intentionally, use `bash build-observer.sh --update-observer`. This may require new Accessibility approval.
+Quit ChatShelf before building. The build script installs ChatShelf.app in /Applications. Use `bash build.sh --build-only` to build without installing.
 
-Open ChatShelf and add a private conversation link. For automatic tracking, enable visit tracking and grant Accessibility to ChatShelf Observer on each Mac. The main app can run without tracking. Local coding sessions may only open on their original computer.
+Open ChatShelf and add a private conversation link. For automatic visit and status tracking, enable tracking and grant Accessibility to **ChatShelf** on each Mac. This allows the app to read window and control information from supported apps. You can pause tracking from the tracking menu. Local coding sessions may only open on their original computer.
+
+When upgrading from v15, quit the old app and remove ChatShelf Observer.app from Applications. The standalone helper is no longer required. Your list and sync settings are preserved. The old helper's Accessibility permission does not transfer to ChatShelf. macOS may request approval again after an ad hoc signed update.
 
 ## Sync across Macs
 
