@@ -2,7 +2,13 @@
 
 A macOS shelf for ChatGPT, Claude, Codex and Claude Code conversations. Open a tracked conversation in its desktop app, drag chats between collapsible groups, and sort by visits or manual order. Status detection is best effort and can depend on the visible desktop UI and local app caches.
 
-## Build and install
+## Download
+
+**[Download ChatShelf 15 for Mac (.zip)](https://github.com/jinwar/ChatShelf/releases/download/v15/ChatShelf-15.zip)** · [All releases](https://github.com/jinwar/ChatShelf/releases)
+
+Requires Apple silicon and macOS 14 or newer. Unzip the archive and copy both ChatShelf.app and ChatShelf Observer.app into Applications. The apps are ad hoc signed and have not been notarized by Apple. macOS may block the first launch.
+
+## Build from source
 
 Use an Apple silicon Mac running macOS 14 or later with a recent Swift compiler and macOS SDK (Xcode 16 or newer). Install Zstandard with the static library and header, for example via `brew install zstd`. For a custom installation, set `ZSTD_PREFIX` to its prefix.
 
