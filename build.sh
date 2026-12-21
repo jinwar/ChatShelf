@@ -12,12 +12,11 @@ cat > "$dest/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>ChatShelf</string>
 <key>CFBundleIdentifier</key><string>local.gjin.ChatShelf</string>
 <key>CFBundleName</key><string>ChatShelf</string>
-<key>CFBundleVersion</key><string>16</string>
+<key>CFBundleVersion</key><string>18</string>
 <key>CFBundleIconFile</key><string>ChatShelf.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 </dict></plist>
 PLIST
 swiftc -target arm64-apple-macosx14.0 -module-cache-path "${TMPDIR:-/tmp}/ChatShelfModules" -parse-as-library -import-objc-header "$ZSTD_PREFIX/include/zstd.h" ChatShelf.swift Observer.swift Sync.swift NativeTitles.swift "$ZSTD_PREFIX/lib/libzstd.a" -o "$dest/MacOS/ChatShelf"
-codesign --force --sign - ChatShelf.app
-codesign --verify ChatShelf.app
+bash sign.sh
 if [[ "${1:-}" != "--build-only" ]]; then bash install.sh; fi

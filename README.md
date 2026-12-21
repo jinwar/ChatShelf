@@ -23,6 +23,12 @@ Open ChatShelf and add a private conversation link. For automatic visit and stat
 
 When upgrading from v15, quit the old app and remove ChatShelf Observer.app from Applications. The standalone helper is no longer required. Your list and sync settings are preserved. The old helper's Accessibility permission does not transfer to ChatShelf. macOS may request approval again after an ad hoc signed update.
 
+## Optional persistent signing for local builds
+
+Run `bash setup-signing.sh` once before `bash build.sh` on the Mac that builds your updates. The setup script creates a dedicated self-signed certificate for code signing. It imports the key into the login Keychain as non-exportable, allows /usr/bin/codesign to use it, and removes the temporary files. It leaves system trust settings unchanged.
+
+Builds automatically use the certificate fingerprint stored in `~/Library/Application Support/ChatShelf/signing.sha1`. Keep the same signing key and app identifier for future builds. If you switch from an ad hoc build, grant Accessibility again. Replacing the certificate or switching back to an ad hoc download can require another approval. Local signing does not provide Apple notarization.
+
 ## Sync across Macs
 
 1. On the first Mac open Settings with Command-comma. Create a sync file in a private location such as Google Drive's My Drive.

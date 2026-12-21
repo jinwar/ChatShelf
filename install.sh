@@ -5,6 +5,12 @@ install_bundle() {
     local name="$1" identifier="$2" dest="/Applications/$1" staging
     [[ -d "$name" && ! -L "$name" && ! -L "$dest" ]] || { echo "Missing bundle or unexpected symlink: $name" >&2; return 1; }
     /usr/bin/codesign --verify --strict -R="identifier \"$identifier\"" "$name"
+    local pin="$HOME/Library/Application Support/ChatShelf/signing.sha1" identity
+    if [[ -f "$pin" ]]; then
+        identity=$(cat "$pin")
+        [[ "$identity" =~ ^[0-9A-F]{40}$ ]] || { echo "Invalid signing fingerprint." >&2; return 1; }
+        /usr/bin/codesign --verify --strict -R="identifier \"$identifier\" and certificate leaf = H\"$identity\"" "$name"
+    fi
     if [[ -e "$dest" ]]; then
         /usr/bin/codesign --verify --strict -R="identifier \"$identifier\"" "$dest"
         if /usr/bin/diff -qr "$name" "$dest" >/dev/null; then
