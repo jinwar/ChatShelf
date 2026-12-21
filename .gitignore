@@ -1,0 +1,10 @@
+*
+!/.gitignore
+!/*.swift
+!/*.sh
+!/ChatShelf.icns
+!/ChatShelf.png
+!/Zstandard-LICENSE.txt
+!/README.md
+!/Tests/
+!/Tests/SyncTests.swift
